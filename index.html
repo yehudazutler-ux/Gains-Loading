@@ -623,7 +623,7 @@ const today= () => new Date().toISOString().split('T')[0];
 const fmtD = d => new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
 
 /* ═══════════ DEFAULT PROGRAM TEMPLATES ═══════════ */
-/* Seeded once from Workout_Program_Builder.xlsx (Client Program tab, Days 1-5 = Push, Pull, Legs, Upper, Lower). */
+/* Retired: these used to be auto-added on first launch. Kept only for reference; nothing seeds them any more. */
 const DEFAULT_TEMPLATES = [
   { name: 'Push', exercises: [
     { name: 'Incline Press',               defaultSets: 3, defaultReps: 6  },
@@ -666,6 +666,7 @@ const DEFAULT_TEMPLATES = [
 ];
 
 function seedDefaultTemplates() {
+  return; // retired: programs now come only from your own data and sync — nothing is added automatically
   if (localStorage.getItem('lift_seeded_v1')) return; // only ever seed once
   localStorage.setItem('lift_seeded_v1', '1');
   const existing = DB.tpl;
@@ -682,27 +683,12 @@ function seedDefaultTemplates() {
   if (toAdd.length) DB.tpl = existing.concat(toAdd);
 }
 
-/* Existing "Day 1-5" programs become Push / Pull / Legs / Upper / Lower.
-   Only renames a program still called exactly "Day N" that still holds at least 2 of that day's exercises,
-   so a program you built yourself is never touched. Safe to run every time. */
-const DEFAULT_RENAME = { 'Day 1':'Push', 'Day 2':'Pull', 'Day 3':'Legs', 'Day 4':'Upper', 'Day 5':'Lower' };
-function renameLegacyPrograms() {
-  const tpls = DB.tpl; const ids = {}; let changed = false;
-  tpls.forEach(t => {
-    const nn = DEFAULT_RENAME[t.name]; if (!nn) return;
-    if (tpls.some(x => x !== t && x.name === nn)) return;
-    const def = DEFAULT_TEMPLATES.find(d => d.name === nn); if (!def) return;
-    const names = new Set(def.exercises.map(e => e.name));
-    const shared = (t.exercises || []).filter(e => names.has(e.name)).length;
-    if (shared >= 2) { ids[t.id] = nn; t.name = nn; changed = true; }
-  });
-  if (!changed) return;
-  DB.tpl = tpls;
-  const w = DB.wkts; let wc = false;
-  w.forEach(x => { if (ids[x.templateId] && x.templateName !== ids[x.templateId]) { x.templateName = ids[x.templateId]; wc = true; } });
-  if (wc) DB.wkts = w;
-  const a = DB.active;
-  if (a && ids[a.templateId]) { a.templateName = ids[a.templateId]; DB.active = a; }
+
+/* Programs always display as Push, Pull, Legs, Upper, Lower first; any others follow in their saved order. */
+const TPL_ORDER = ['push','pull','legs','upper','lower'];
+function orderedTpls() {
+  const rank = t => { const i = TPL_ORDER.indexOf(String(t.name||'').trim().toLowerCase()); return i < 0 ? 100 : i; };
+  return DB.tpl.map((t, i) => ({ t, i })).sort((a, b) => (rank(a.t) - rank(b.t)) || (a.i - b.i)).map(x => x.t);
 }
 
 /* ═══════════ NAV ═══════════ */
@@ -743,7 +729,7 @@ function toast(msg) {
 function renderHome() {
   document.getElementById('hdr-date').textContent = fmtD(today());
   const el = document.getElementById('home-body');
-  const tpls = DB.tpl, act = DB.active;
+  const tpls = orderedTpls(), act = DB.active;
   let html = '';
 
   html += `<div id="resume-banner" class="${act?'show':''}" onclick="openWorkoutSheet()">
@@ -794,7 +780,7 @@ function renderHome() {
 let _editId = null, _editExs = [];
 
 function renderPrograms() {
-  const el = document.getElementById('programs-body'), tpls = DB.tpl;
+  const el = document.getElementById('programs-body'), tpls = orderedTpls();
   if (!tpls.length) {
     el.innerHTML = `<div class="empty"><div class="empty-ico">📋</div><h3>No programs</h3>
       <p>Create your first workout program</p>
@@ -1527,7 +1513,6 @@ function gApply(m){
     localStorage.setItem('lift_wkts',JSON.stringify(ns.wkts));
     var a=DB.active;
     if(a&&m.al&&m.al[a.templateId]&&m.al[a.templateId]!==a.templateId){ a.templateId=m.al[a.templateId]; DB.active=a; }
-    renameLegacyPrograms();
     render(curPage);
   }
 }
@@ -1634,8 +1619,6 @@ document.addEventListener('visibilitychange',function(){ if(!document.hidden&&SY
 
 /* ═══════════ INIT ═══════════ */
 gBoot();
-seedDefaultTemplates();
-renameLegacyPrograms();
 renderHome();
 tmResume();
 if (DB.active) {
