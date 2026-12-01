@@ -6,7 +6,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#000000">
-  <title>Lift</title>
+  <meta name="apple-mobile-web-app-title" content="gains_loading">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>gains_loading</title>
   <style>
     :root {
       --bg:       #000000;
@@ -333,6 +337,58 @@
     .action-icon { font-size: 26px; flex-shrink: 0; }
     .action-label { font-size: 16px; font-weight: 600; }
     .action-desc  { font-size: 13px; color: var(--text-3); margin-top: 2px; }
+
+    /* ── Rest timer ── */
+    .tm-chips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .tm-chip-custom { grid-column: 1 / -1; padding: 16px 0; font-size: 18px; color: var(--accent); }
+    .tm-chip-custom.cur { color: #fff; }
+    .ct-row { display: flex; align-items: center; gap: 12px; justify-content: center; margin: 6px 0 22px; }
+    .ct-field { text-align: center; }
+    .ct-field input { width: 96px; font-size: 38px; font-weight: 700; text-align: center; background: var(--bg-3); border: none; border-radius: 14px; padding: 14px 0; color: var(--text); font-family: inherit; outline: none; }
+    .ct-field label { display: block; font-size: 12px; font-weight: 600; letter-spacing: .6px; text-transform: uppercase; color: var(--text-3); margin-top: 6px; }
+    .ct-colon { font-size: 38px; font-weight: 700; padding-bottom: 22px; }
+    .tm-chip {
+      background: var(--bg-3); border: none; border-radius: 14px; padding: 20px 0;
+      font-size: 22px; font-weight: 600; color: var(--text); font-family: inherit;
+      cursor: pointer; transition: background 0.12s, transform 0.1s;
+    }
+    .tm-chip:active { transform: scale(0.96); background: var(--bg-4); }
+    .tm-chip.cur { background: var(--accent); color: #fff; }
+    .tm-ring { position: relative; width: 250px; height: 250px; margin: 6px auto 26px; }
+    .tm-ring svg { width: 250px; height: 250px; transform: rotate(-90deg); }
+    .tm-ring .trk { fill: none; stroke: var(--bg-3); stroke-width: 12; }
+    .tm-ring .prg { fill: none; stroke: var(--accent); stroke-width: 12; stroke-linecap: round;
+                    stroke-dasharray: 653.45; stroke-dashoffset: 0; transition: stroke-dashoffset 0.25s linear; }
+    .tm-ring.done .prg { stroke: var(--green); stroke-dashoffset: 0; }
+    .tm-ring-in { position: absolute; inset: 0; display: flex; flex-direction: column;
+                  align-items: center; justify-content: center; }
+    .tm-big { font-size: 60px; font-weight: 700; letter-spacing: -1px; font-variant-numeric: tabular-nums; }
+    .tm-sub { font-size: 14px; color: var(--text-3); margin-top: 4px; }
+    .tm-ring.done .tm-big { color: var(--green); }
+    .tm-ctl { display: flex; gap: 10px; margin-bottom: 22px; }
+    .tm-ctl .btn { flex: 1; padding: 14px 6px; font-size: 16px; }
+    @keyframes tmflash { 0%,100% { opacity: 1 } 50% { opacity: 0.25 } }
+    .tm-ring.done .tm-big { animation: tmflash 0.9s ease-in-out 3; }
+
+    /* compact rest bar inside the workout screen */
+    #wkt-rest { flex-shrink: 0; padding: 10px 16px; border-bottom: 0.5px solid var(--sep); }
+    .rb-row { display: flex; align-items: center; gap: 8px; }
+    .rb-lbl { font-size: 13px; font-weight: 500; color: var(--text-3); white-space: nowrap; }
+    .rb-chips { display: flex; gap: 6px; overflow-x: auto; flex: 1; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .rb-chips::-webkit-scrollbar { display: none; }
+    .rb-chip {
+      flex: 1 1 auto; background: var(--bg-3); border: none; border-radius: 10px;
+      padding: 9px 6px; font-size: 14px; font-weight: 600; color: var(--text); font-family: inherit; cursor: pointer;
+    }
+    .rb-chip-custom { color: var(--accent); }
+    .rb-chip:active { background: var(--bg-4); }
+    .rb-time { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; flex: 1; }
+    .rb-time.done { color: var(--green); }
+    .rb-btn { flex-shrink: 0; background: var(--bg-3); border: none; border-radius: 10px; padding: 10px 14px;
+              font-size: 15px; font-weight: 600; color: var(--text); font-family: inherit; cursor: pointer; }
+    .rb-btn.stop { color: var(--red); }
+    .rb-bar { height: 4px; background: var(--bg-3); border-radius: 2px; margin-top: 9px; overflow: hidden; }
+    .rb-bar > div { height: 100%; width: 100%; background: var(--accent); transition: width 0.25s linear; }
   </style>
 </head>
 <body>
@@ -342,8 +398,11 @@
   <div class="page active" id="pg-home">
     <div class="page-hdr">
       <div class="page-hdr-row">
-        <h1>Lift</h1>
-        <span id="hdr-date" style="font-size:13px;color:var(--text-3)"></span>
+        <h1>gains_loading</h1>
+        <div style="display:flex;align-items:center;gap:10px">
+          <span id="hdr-date" style="font-size:13px;color:var(--text-3)"></span>
+          <button class="icon-btn" id="sync-btn" onclick="openSyncSheet()" aria-label="Sync">☁️</button>
+        </div>
       </div>
     </div>
     <div class="page-scroll" id="home-body"></div>
@@ -371,6 +430,16 @@
     <div class="page-scroll" id="history-body"></div>
   </div>
 
+  <!-- TIMER -->
+  <div class="page" id="pg-timer">
+    <div class="page-hdr">
+      <div class="page-hdr-row">
+        <h1>Timer</h1>
+      </div>
+    </div>
+    <div class="page-scroll" id="timer-body"></div>
+  </div>
+
   <nav id="bnav">
     <div class="ni on" id="ni-home" onclick="nav('home')">
       <svg viewBox="0 0 24 24"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 01-1 1H5a1 1 0 01-1-1V9.5z"/><path d="M9 21V12h6v9"/></svg>
@@ -383,6 +452,10 @@
     <div class="ni" id="ni-history" onclick="nav('history')">
       <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
       <span>History</span>
+    </div>
+    <div class="ni" id="ni-timer" onclick="nav('timer')">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9.5 2.5h5"/></svg>
+      <span>Timer</span>
     </div>
   </nav>
 </div>
@@ -430,6 +503,9 @@
     <label for="w-date">Date</label>
     <input id="w-date" type="date">
   </div>
+
+  <!-- Rest timer: tap a time to start -->
+  <div id="wkt-rest"></div>
 
   <!-- Scrollable exercise list -->
   <div id="w-body"></div>
@@ -497,15 +573,47 @@
   </div>
 </div>
 
+<!-- SHEET: SYNC -->
+<div class="overlay" id="ov-sync" onclick="closeSheet('sync')"></div>
+<div class="sheet" id="sh-sync">
+  <div class="s-handle"></div>
+  <div class="s-hdr">
+    <button class="btn btn-ghost-dim" onclick="closeSheet('sync')">Done</button>
+    <span class="s-title">Sync</span>
+    <div style="width:60px"></div>
+  </div>
+  <div class="s-body" id="sync-body"></div>
+</div>
+
+<!-- SHEET: CUSTOM TIMER -->
+<div class="overlay" id="ov-custom" style="z-index:300" onclick="closeCustomTimer()"></div>
+<div class="sheet" id="sh-custom" style="z-index:301">
+  <div class="s-handle"></div>
+  <div class="s-hdr">
+    <button class="btn btn-ghost-dim" onclick="closeCustomTimer()">Cancel</button>
+    <span class="s-title">Custom Timer</span>
+    <div style="width:60px"></div>
+  </div>
+  <div class="s-body">
+    <div class="ct-row">
+      <div class="ct-field"><input id="ct-min" type="number" inputmode="numeric" min="0" max="99" value="1"><label for="ct-min">Min</label></div>
+      <div class="ct-colon">:</div>
+      <div class="ct-field"><input id="ct-sec" type="number" inputmode="numeric" min="0" max="59" value="30"><label for="ct-sec">Sec</label></div>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="startCustomTimer()">Start Timer</button>
+    <div style="height:8px"></div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script>
 /* ═══════════ DATA ═══════════ */
 const DB = {
   get tpl()    { return JSON.parse(localStorage.getItem('lift_tpl')  || '[]');  },
-  set tpl(v)   { localStorage.setItem('lift_tpl',  JSON.stringify(v)); },
+  set tpl(v)   { localStorage.setItem('lift_tpl',  JSON.stringify(v)); gNote(); },
   get wkts()   { return JSON.parse(localStorage.getItem('lift_wkts') || '[]');  },
-  set wkts(v)  { localStorage.setItem('lift_wkts', JSON.stringify(v)); },
+  set wkts(v)  { localStorage.setItem('lift_wkts', JSON.stringify(v)); gNote(); },
   get active() { return JSON.parse(localStorage.getItem('lift_act')  || 'null'); },
   set active(v){ localStorage.setItem('lift_act',  JSON.stringify(v)); },
 };
@@ -587,6 +695,7 @@ function render(page) {
   if (page==='home')     renderHome();
   if (page==='programs') renderPrograms();
   if (page==='history')  renderHistory();
+  if (page==='timer')    renderTimerPage();
 }
 
 /* ═══════════ SHEETS (non-workout) ═══════════ */
@@ -795,7 +904,7 @@ function openWorkoutSheet() {
   const a = DB.active; if (!a) return;
   document.getElementById('w-name').textContent = a.templateName;
   document.getElementById('w-date').value = a.date;
-  renderWBody(); startWTimer();
+  renderWBody(); startWTimer(); renderRestBar();
   // show the workout sheet
   document.getElementById('ov-wkt').classList.add('on');
   setTimeout(()=>document.getElementById('sh-wkt').classList.add('on'), 10);
@@ -1100,7 +1209,7 @@ function exportCSV() {
   const csv = rows.map(r=>r.map(c=>{ const s=String(c); return (s.includes(',')||s.includes('"')||s.includes('\n'))?`"${s.replace(/"/g,'""')}"`:s; }).join(',')).join('\r\n');
   const blob = new Blob(['﻿'+csv], {type:'text/csv;charset=utf-8'});
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href=url; a.download=`lift-${today()}.csv`; a.click();
+  const a = document.createElement('a'); a.href=url; a.download=`gains_loading-${today()}.csv`; a.click();
   URL.revokeObjectURL(url); toast('CSV exported ✓');
 }
 
@@ -1108,13 +1217,402 @@ function exportJSON() {
   const data = { exportedAt: new Date().toISOString(), templates: DB.tpl, workouts: DB.wkts };
   const blob = new Blob([JSON.stringify(data,null,2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href=url; a.download=`lift-${today()}.json`; a.click();
+  const a = document.createElement('a'); a.href=url; a.download=`gains_loading-${today()}.json`; a.click();
   URL.revokeObjectURL(url); toast('JSON exported ✓');
 }
 
+/* ═══════════ REST TIMER ═══════════ */
+const TM_PRESETS = [60, 120, 150, 180];
+const TM_CUSTOM_KEY = 'gl_timer_custom';
+const TM_KEY = 'gl_timer';
+const TM_C = 653.45; // ring length (2 * pi * 104)
+let _tm = { endAt: 0, total: 0, iv: null, done: false };
+let _audio = null, _wake = null;
+
+const fmtT = s => `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+const tmLabel = s => s < 60 ? `0:${String(s).padStart(2,'0')}` : fmtT(s);
+
+function tmUnlockAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    if (!_audio) _audio = new AC();
+    if (_audio.state === 'suspended') _audio.resume();
+    const b = _audio.createBuffer(1, 1, 22050), src = _audio.createBufferSource();
+    src.buffer = b; src.connect(_audio.destination); src.start(0);
+  } catch (e) {}
+}
+function tmBeep() {
+  try {
+    if (_audio) {
+      [0, 0.28, 0.56].forEach((t, i) => {
+        const o = _audio.createOscillator(), g = _audio.createGain();
+        o.type = 'sine'; o.frequency.value = i === 2 ? 1175 : 880;
+        g.gain.setValueAtTime(0.0001, _audio.currentTime + t);
+        g.gain.exponentialRampToValueAtTime(0.5, _audio.currentTime + t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, _audio.currentTime + t + 0.22);
+        o.connect(g); g.connect(_audio.destination);
+        o.start(_audio.currentTime + t); o.stop(_audio.currentTime + t + 0.25);
+      });
+    }
+  } catch (e) {}
+  try { if (navigator.vibrate) navigator.vibrate([200, 100, 200, 100, 300]); } catch (e) {}
+}
+function tmWake(on) {
+  try {
+    if (on && navigator.wakeLock && !_wake) {
+      navigator.wakeLock.request('screen').then(l => { _wake = l; l.addEventListener('release', () => { _wake = null; }); }).catch(() => {});
+    } else if (!on && _wake) { _wake.release(); _wake = null; }
+  } catch (e) {}
+}
+function tmRunning() { return _tm.endAt > Date.now(); }
+function tmSave() {
+  try { localStorage.setItem(TM_KEY, JSON.stringify({ endAt: _tm.endAt, total: _tm.total })); } catch (e) {}
+}
+function startTimer(sec) {
+  tmUnlockAudio();
+  _tm.total = sec; _tm.endAt = Date.now() + sec * 1000; _tm.done = false;
+  tmSave(); tmWake(true);
+  clearInterval(_tm.iv); _tm.iv = setInterval(tmTick, 250);
+  renderTimerUIs(); tmTick();
+}
+function addTimer(sec) {
+  if (!tmRunning()) return;
+  _tm.endAt += sec * 1000; _tm.total += sec; tmSave(); renderTimerUIs(); tmTick();
+}
+function stopTimer() {
+  clearInterval(_tm.iv); _tm.iv = null; _tm.endAt = 0; _tm.done = false;
+  try { localStorage.removeItem(TM_KEY); } catch (e) {}
+  tmWake(false); renderTimerUIs();
+}
+function tmTick() {
+  if (!_tm.endAt) return;
+  const rem = Math.ceil((_tm.endAt - Date.now()) / 1000);
+  if (rem <= 0) { tmFinish(); return; }
+  document.querySelectorAll('.tm-live').forEach(el => { el.textContent = tmLabel(rem); });
+  const frac = Math.max(0, Math.min(1, (_tm.endAt - Date.now()) / (_tm.total * 1000)));
+  document.querySelectorAll('.tm-prg').forEach(el => { el.style.strokeDashoffset = String(TM_C * (1 - frac)); });
+  document.querySelectorAll('.tm-barfill').forEach(el => { el.style.width = (frac * 100) + '%'; });
+}
+function tmFinish() {
+  clearInterval(_tm.iv); _tm.iv = null; _tm.endAt = 0; _tm.done = true;
+  try { localStorage.removeItem(TM_KEY); } catch (e) {}
+  tmWake(false); tmBeep(); toast('Rest over — go! 💪'); renderTimerUIs();
+}
+function tmChipsHTML(cls) {
+  const isPreset = TM_PRESETS.indexOf(_tm.total) >= 0;
+  return TM_PRESETS.map(sec =>
+    `<button class="${cls}${(_tm.total===sec&&tmRunning())?' cur':''}" onclick="startTimer(${sec})">${tmLabel(sec)}</button>`
+  ).join('') +
+  `<button class="${cls} ${cls}-custom${(tmRunning()&&!isPreset)?' cur':''}" onclick="openCustomTimer()">Custom</button>`;
+}
+function openCustomTimer() {
+  let last = 90; try { last = parseInt(localStorage.getItem(TM_CUSTOM_KEY)) || 90; } catch (e) {}
+  document.getElementById('ct-min').value = Math.floor(last / 60);
+  document.getElementById('ct-sec').value = last % 60;
+  document.getElementById('ov-custom').classList.add('on');
+  document.getElementById('sh-custom').classList.add('on');
+}
+function closeCustomTimer() {
+  document.getElementById('sh-custom').classList.remove('on');
+  document.getElementById('ov-custom').classList.remove('on');
+}
+function startCustomTimer() {
+  const m = Math.max(0, Math.min(99, parseInt(document.getElementById('ct-min').value) || 0));
+  const sc = Math.max(0, Math.min(59, parseInt(document.getElementById('ct-sec').value) || 0));
+  const total = m * 60 + sc;
+  if (total < 1) { toast('Enter a time first'); return; }
+  try { localStorage.setItem(TM_CUSTOM_KEY, String(total)); } catch (e) {}
+  closeCustomTimer(); startTimer(total);
+}
+function renderTimerPage() {
+  const el = document.getElementById('timer-body'); if (!el) return;
+  const run = tmRunning(), done = _tm.done && !run;
+  let html = `<div class="tm-ring${done?' done':''}">
+    <svg viewBox="0 0 250 250"><circle class="trk" cx="125" cy="125" r="104"/><circle class="prg tm-prg" cx="125" cy="125" r="104" style="stroke-dashoffset:${(run||done)?0:TM_C}"/></svg>
+    <div class="tm-ring-in">
+      <div class="tm-big tm-live">${run ? tmLabel(Math.ceil((_tm.endAt-Date.now())/1000)) : done ? 'Go!' : '0:00'}</div>
+      <div class="tm-sub">${run ? 'Resting…' : done ? 'Rest over' : 'Tap a time below'}</div>
+    </div></div>`;
+  if (run) {
+    html += `<div class="tm-ctl">
+      <button class="btn btn-muted" onclick="addTimer(-15)">−15s</button>
+      <button class="btn btn-muted" onclick="addTimer(15)">+15s</button>
+      <button class="btn btn-muted" style="color:var(--red)" onclick="stopTimer()">Stop</button></div>`;
+  } else if (done) {
+    html += `<div class="tm-ctl"><button class="btn btn-primary" onclick="startTimer(${_tm.total||60})">Restart ${tmLabel(_tm.total||60)}</button>
+      <button class="btn btn-muted" onclick="stopTimer()">Clear</button></div>`;
+  }
+  html += `<div class="tm-chips">${tmChipsHTML('tm-chip')}</div>
+    <p style="margin-top:18px;font-size:13px;color:var(--text-3);line-height:1.45;text-align:center">
+      Keep the app open while resting. The screen stays awake and a tone plays when time is up.</p>`;
+  el.innerHTML = html;
+  tmTick();
+}
+function renderRestBar() {
+  const el = document.getElementById('wkt-rest'); if (!el) return;
+  const run = tmRunning(), done = _tm.done && !run;
+  if (run) {
+    el.innerHTML = `<div class="rb-row"><div class="rb-time tm-live">${tmLabel(Math.ceil((_tm.endAt-Date.now())/1000))}</div>
+      <button class="rb-btn" onclick="addTimer(15)">+15s</button>
+      <button class="rb-btn stop" onclick="stopTimer()">Stop</button></div>
+      <div class="rb-bar"><div class="tm-barfill"></div></div>`;
+  } else if (done) {
+    el.innerHTML = `<div class="rb-row"><div class="rb-time done">Rest over — go!</div>
+      <button class="rb-btn" onclick="startTimer(${_tm.total||60})">Again</button>
+      <button class="rb-btn" onclick="stopTimer()">Clear</button></div>`;
+  } else {
+    el.innerHTML = `<div class="rb-row"><span class="rb-lbl">Rest</span><div class="rb-chips">${tmChipsHTML('rb-chip')}</div></div>`;
+  }
+  tmTick();
+}
+function renderTimerUIs() { renderRestBar(); if (curPage === 'timer') renderTimerPage(); }
+function tmResume() {
+  try {
+    const t = JSON.parse(localStorage.getItem(TM_KEY) || 'null');
+    if (t && t.endAt > Date.now()) {
+      _tm.endAt = t.endAt; _tm.total = t.total; _tm.done = false;
+      clearInterval(_tm.iv); _tm.iv = setInterval(tmTick, 250);
+    } else if (t) { localStorage.removeItem(TM_KEY); }
+  } catch (e) {}
+  renderRestBar();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (_tm.endAt) { tmWake(true); tmTick(); }
+});
+
+/* ═══════════ SYNC ACROSS DEVICES (same login as Cadence) ═══════════ */
+/*GSYNC-CORE*/
+/* Pure merge logic. Every program and every finished workout is one "cell" that remembers when it
+   last changed. Two copies merge cell by cell: the newest change wins, and nothing is lost unless
+   the other device deliberately deleted it LATER. */
+function gStable(v){
+  if(v===null||typeof v!=='object') return JSON.stringify(v);
+  if(Array.isArray(v)) return '['+v.map(gStable).join(',')+']';
+  return '{'+Object.keys(v).sort().filter(function(k){return v[k]!==undefined;}).map(function(k){return JSON.stringify(k)+':'+gStable(v[k]);}).join(',')+'}';
+}
+function gFlatten(st){
+  var f={}; st=st||{};
+  var tp=st.tpl||[], wk=st.wkts||[];
+  tp.forEach(function(t){ if(t&&t.id) f['t|'+t.id]=gStable(t); });
+  wk.forEach(function(w){ if(w&&w.id) f['w|'+w.id]=gStable(w); });
+  f['o|']=gStable(tp.filter(function(t){return t&&t.id;}).map(function(t){return t.id;}));
+  return f;
+}
+/* the same program created separately on two devices (e.g. the default Day 1-5) is treated as one */
+function gTplKey(t){ return (t.name||'')+'|'+(t.exercises||[]).map(function(e){return e.name;}).join('~'); }
+function gAlias(FL,FR){
+  var key={}, a={};
+  function scan(F,side){ Object.keys(F).forEach(function(p){ if(p.indexOf('t|')!==0) return; var t; try{ t=JSON.parse(F[p]); }catch(e){ return; }
+    var k=gTplKey(t); var o=key[k]=key[k]||{L:{},R:{}}; o[side][t.id]=1; }); }
+  scan(FL,'L'); scan(FR,'R');
+  Object.keys(key).forEach(function(k){
+    var L=Object.keys(key[k].L), R=Object.keys(key[k].R);
+    if(!L.length||!R.length) return;
+    if(L.some(function(i){return key[k].R[i];})) return;       /* already the same program */
+    var all=L.concat(R).sort(); all.forEach(function(i){ a[i]=all[0]; });
+  });
+  return a;
+}
+function gNorm(F,M,al){
+  var F2={}, T2={}, M2={};
+  Object.keys(F).forEach(function(p){
+    var v=F[p], t=M[p]!==undefined?M[p]:1, q=p;
+    if(p.indexOf('t|')===0){ var id=p.slice(2); if(al[id]){ q='t|'+al[id]; try{ var o=JSON.parse(v); o.id=al[id]; v=gStable(o); }catch(e){} } }
+    else if(p.indexOf('w|')===0){ try{ var w=JSON.parse(v); if(w.templateId&&al[w.templateId]){ w.templateId=al[w.templateId]; v=gStable(w); } }catch(e){} }
+    else if(p==='o|'){ try{ var seen={}, l=[]; JSON.parse(v).forEach(function(x){ x=al[x]||x; if(!seen[x]){ seen[x]=1; l.push(x); } }); v=gStable(l); }catch(e){} }
+    if(q in F2){ if(t>T2[q]||(t===T2[q]&&q===p)){ F2[q]=v; T2[q]=t; } }
+    else { F2[q]=v; T2[q]=t; }
+  });
+  Object.keys(M).forEach(function(p){
+    var q=p; if(p.indexOf('t|')===0&&al[p.slice(2)]) q='t|'+al[p.slice(2)];
+    if(M2[q]===undefined||M[p]>M2[q]) M2[q]=M[p];
+  });
+  return {F:F2,M:M2};
+}
+function gBuild(cells){
+  var st={tpl:[],wkts:[]}, ts={}, order=[];
+  Object.keys(cells).sort().forEach(function(p){
+    var v=cells[p];
+    try{
+      if(p.indexOf('t|')===0) ts[p.slice(2)]=JSON.parse(v);
+      else if(p.indexOf('w|')===0) st.wkts.push(JSON.parse(v));
+      else if(p==='o|') order=JSON.parse(v);
+    }catch(e){}
+  });
+  var used={};
+  order.forEach(function(id){ if(ts[id]&&!used[id]){ used[id]=1; st.tpl.push(ts[id]); } });
+  Object.keys(ts).sort().forEach(function(id){ if(!used[id]){ used[id]=1; st.tpl.push(ts[id]); } });
+  return st;
+}
+/* local/remote: {state, meta}. Returns {state, meta, al}. now = seconds. */
+function gMerge(L,R,now){
+  var FL=gFlatten(L.state), FR=gFlatten(R.state);
+  var al=gAlias(FL,FR);
+  var a=gNorm(FL,L.meta||{},al), b=gNorm(FR,R.meta||{},al);
+  var cells={}, meta={}, keys={};
+  [a.F,b.F,a.M,b.M].forEach(function(o){ Object.keys(o).forEach(function(k){ keys[k]=1; }); });
+  Object.keys(keys).forEach(function(p){
+    var pl=(p in a.F), pr=(p in b.F), ml=a.M[p], mr=b.M[p];
+    var tl=ml!==undefined?ml:1, tr=mr!==undefined?mr:1, keep=false, val=null;
+    if(pl&&pr){ keep=true;
+      if(a.F[p]===b.F[p]) val=a.F[p];
+      else if(tl!==tr) val=(tl>tr?a.F[p]:b.F[p]);
+      else if(p==='o|') val=(a.F[p].length>=b.F[p].length?a.F[p]:b.F[p]);   /* tie: keep the fuller program order */
+      else val=(a.F[p]>b.F[p]?a.F[p]:b.F[p]); }
+    else if(pl){ keep=!(mr!==undefined&&mr>tl); val=a.F[p]; }
+    else if(pr){ keep=!(ml!==undefined&&ml>tr); val=b.F[p]; }
+    if(keep) cells[p]=val;
+    var m=Math.max(ml||0,mr||0);
+    if(m>0&&(now-m)<=90*86400) meta[p]=m;
+  });
+  return {state:gBuild(cells), meta:meta, al:al};
+}
+/* local edits: mark every cell that differs from the previous snapshot as changed at time `now` */
+function gDiff(prev,next,meta,now){
+  Object.keys(next).forEach(function(p){ if(prev[p]!==next[p]) meta[p]=now; });
+  Object.keys(prev).forEach(function(p){ if(!(p in next)) meta[p]=now; });
+  return meta;
+}
+/*END-GSYNC-CORE*/
+
+var FB_CONFIG={"apiKey":"AIzaSyBKK30pkCWevq2ElzrdrAZ2yOV7aOr4dPo","authDomain":"tamid-habits.firebaseapp.com","projectId":"tamid-habits","storageBucket":"tamid-habits.firebasestorage.app","messagingSenderId":"277452221499","appId":"1:277452221499:web:3b8d47685cdcbda1dac01e"};
+var FB_BASE='https://www.gstatic.com/firebasejs/10.12.2/';
+var GMKEY='gains.meta.v1', GPKEY='gains.prebackup.v1';
+var gMeta={}, gPrev=null;
+var SY={fb:null,auth:null,db:null,user:null,busy:false,again:false,timer:null,seen:'',msg:'',last:'',unsub:null,loading:false};
+try{ gMeta=JSON.parse(localStorage.getItem(GMKEY)||'{}')||{}; }catch(e){ gMeta={}; }
+function gNowSec(){ return Math.floor(Date.now()/1000); }
+function gSaveMeta(){ try{ localStorage.setItem(GMKEY,JSON.stringify(gMeta)); }catch(e){} }
+function gPack(){ return {tpl:DB.tpl, wkts:DB.wkts}; }
+function gNote(){
+  try{
+    var nx=gFlatten(gPack());
+    if(gPrev===null) gPrev=nx; else { gDiff(gPrev,nx,gMeta,gNowSec()); gPrev=nx; gSaveMeta(); }
+  }catch(e){}
+  gSchedule();
+}
+function gSchedule(){ if(!SY.user) return; clearTimeout(SY.timer); SY.timer=setTimeout(syncNow,1500); }
+function gBoot(){ try{ gPrev=gFlatten(gPack()); }catch(e){ gPrev=null; } syncLoad(); }
+function syncStatus(t){ SY.msg=t; var el=document.getElementById('syncstat'); if(el) el.textContent=t; }
+function gApply(m){
+  var before=gStable(gPack());
+  var ns=m.state;
+  gPrev=gFlatten(ns); gMeta=m.meta; gSaveMeta();
+  if(gStable(ns)!==before){
+    localStorage.setItem('lift_tpl',JSON.stringify(ns.tpl));
+    localStorage.setItem('lift_wkts',JSON.stringify(ns.wkts));
+    var a=DB.active;
+    if(a&&m.al&&m.al[a.templateId]&&m.al[a.templateId]!==a.templateId){ a.templateId=m.al[a.templateId]; DB.active=a; }
+    render(curPage);
+  }
+}
+function syncNow(){
+  if(!SY.user||!SY.fb) return Promise.resolve();
+  if(SY.busy){ SY.again=true; return Promise.resolve(); }
+  if(navigator.onLine===false){ syncStatus('Offline. Your changes are saved here and will sync when you are back online.'); return Promise.resolve(); }
+  SY.busy=true; syncStatus('Syncing…');
+  var F=SY.fb, ref=F.doc(SY.db,'users',SY.user.uid), fin=null, outS='', outM='';
+  return F.runTransaction(SY.db,function(tx){
+    return tx.get(ref).then(function(snap){
+      var rd=snap.exists()?snap.data():null, rs=null, rm={};
+      try{ if(rd&&rd.gs) rs=JSON.parse(rd.gs); if(rd&&rd.gm) rm=JSON.parse(rd.gm)||{}; }catch(e){ rs=null; rm={}; }
+      var m=gMerge({state:gPack(),meta:gMeta},{state:rs||{tpl:[],wkts:[]},meta:rm},gNowSec());
+      outS=gStable(m.state); outM=gStable(m.meta); fin=m;
+      /* merge:true so only gains_loading's own fields are written — Cadence's data in the same login is never touched */
+      if(!rd||rd.gs!==outS||rd.gm!==outM) tx.set(ref,{gs:outS,gm:outM,gu:Date.now()},{merge:true});
+    });
+  }).then(function(){
+    SY.seen=outS+'|'+outM;
+    try{ if(!localStorage.getItem(GPKEY)) localStorage.setItem(GPKEY,JSON.stringify(gPack())); }catch(e){}
+    var m2=gMerge({state:gPack(),meta:gMeta},fin,gNowSec());
+    gApply(m2);
+    SY.last=new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+    syncStatus('Synced '+SY.last+'.');
+  }).catch(function(e){
+    syncStatus(syncErr(e,'Could not sync right now. Your workouts are safe on this device; it will retry.'));
+  }).then(function(){ SY.busy=false; if(SY.again){ SY.again=false; setTimeout(syncNow,400); } });
+}
+function syncErr(e,dflt){
+  var c=(e&&e.code)||'';
+  if(c==='auth/invalid-credential'||c==='auth/wrong-password'||c==='auth/user-not-found'||c==='auth/invalid-login-credentials') return 'That email or password is not right. Use the same email and password as your Cadence app. If you have not made a login yet, tap Create login.';
+  if(c==='auth/email-already-in-use') return 'That email already has a login. Tap Sign in instead.';
+  if(c==='auth/weak-password') return 'Please use a password with at least 6 characters.';
+  if(c==='auth/invalid-email') return 'That email address does not look right.';
+  if(c==='auth/missing-password') return 'Please type your password.';
+  if(c==='auth/too-many-requests') return 'Too many tries. Wait a few minutes and try again.';
+  if(c==='auth/network-request-failed') return 'No internet connection right now.';
+  if(c==='permission-denied'||c==='firestore/permission-denied') return 'The server refused the sync (permissions). Please tell Claude.';
+  return dflt||('Something went wrong ('+(c||'unknown')+').');
+}
+function syncLoad(){
+  if(SY.fb||SY.loading||location.protocol==='file:') return;
+  SY.loading=true;
+  Promise.all([import(FB_BASE+'firebase-app.js'),import(FB_BASE+'firebase-auth.js'),import(FB_BASE+'firebase-firestore.js')]).then(function(mods){
+    var A=mods[0], Au=mods[1], Fs=mods[2];
+    var app=A.initializeApp(FB_CONFIG);
+    SY.fb={signIn:Au.signInWithEmailAndPassword,signUp:Au.createUserWithEmailAndPassword,signOut:Au.signOut,reset:Au.sendPasswordResetEmail,
+      doc:Fs.doc,runTransaction:Fs.runTransaction,onSnapshot:Fs.onSnapshot};
+    SY.auth=Au.getAuth(app); SY.db=Fs.getFirestore(app);
+    Au.onAuthStateChanged(SY.auth,function(u){
+      SY.user=u||null;
+      if(SY.unsub){ try{ SY.unsub(); }catch(e){} SY.unsub=null; }
+      if(u){
+        syncStatus('Signing in…');
+        syncNow().then(function(){
+          SY.unsub=SY.fb.onSnapshot(SY.fb.doc(SY.db,'users',u.uid),function(snap){
+            var rd=snap.exists()?snap.data():null; if(!rd||!rd.gs) return;
+            if((rd.gs+'|'+rd.gm)===SY.seen) return;
+            syncNow();
+          },function(){});
+        });
+      } else { syncStatus('Not signed in.'); }
+      gSyncButton(); renderSyncBody();
+    });
+    gSyncButton(); renderSyncBody();
+  }).catch(function(){ SY.loading=false; SY.fb=null; syncStatus('Sync needs an internet connection to start.'); });
+}
+function syncAuthAction(kind){
+  var em=(document.getElementById('syncemail')||{}).value||'', pw=(document.getElementById('syncpw')||{}).value||'';
+  em=em.trim();
+  if(!SY.fb){ syncStatus('Sync is not ready yet. Check your internet connection and try again.'); syncLoad(); return; }
+  if(!em){ syncStatus('Please type your email address.'); return; }
+  if(kind==='reset'){ SY.fb.reset(SY.auth,em).then(function(){ syncStatus('Password reset email sent to '+em+'.'); }).catch(function(e){ syncStatus(syncErr(e)); }); return; }
+  if(!pw){ syncStatus('Please type your password.'); return; }
+  syncStatus(kind==='up'?'Creating login…':'Signing in…');
+  var p=kind==='up'?SY.fb.signUp(SY.auth,em,pw):SY.fb.signIn(SY.auth,em,pw);
+  p.catch(function(e){ syncStatus(syncErr(e)); });
+}
+function gSyncButton(){ var b=document.getElementById('sync-btn'); if(b) b.style.opacity=SY.user?'1':'0.55'; }
+function openSyncSheet(){ renderSyncBody(); openSheet('sync'); }
+function renderSyncBody(){
+  var el=document.getElementById('sync-body'); if(!el) return;
+  var h='<div style="font-size:15px;color:var(--text-2);line-height:1.5;margin-bottom:14px">';
+  if(!SY.fb){
+    h+=(location.protocol==='file:'?'Sync works on the live site only.':'Sync is starting… it needs an internet connection.')+'<div id="syncstat" style="margin-top:8px;font-size:13px;color:var(--accent)">'+esc(SY.msg||'')+'</div></div>';
+  } else if(SY.user){
+    h+='Signed in as <b>'+esc(SY.user.email||'')+'</b>. Your programs and workouts are saved to your private login and stay in step on every device where you sign in.<div id="syncstat" style="margin-top:8px;font-size:13px;color:var(--accent)">'+esc(SY.msg||'')+'</div></div>'+
+      '<div class="action-list"><div class="action-item" onclick="syncNow()"><div class="action-icon">🔄</div><div><div class="action-label">Sync now</div></div></div>'+
+      '<div class="action-item" onclick="if(confirm(\'Sign out on this device? Your workouts stay on this device and in your login.\')){SY.fb.signOut(SY.auth);}"><div class="action-icon">↩️</div><div><div class="action-label">Sign out of this device</div></div></div></div>';
+  } else {
+    h+='Use the <b>same email and password as your Cadence app</b>. Tap Sign in. Only tap Create login if you have never made one. You only sign in once per device.<div id="syncstat" style="margin-top:8px;font-size:13px;color:var(--accent)">'+esc(SY.msg||'')+'</div></div>'+
+      '<div class="fg"><input type="email" id="syncemail" class="fi" placeholder="Email" autocomplete="username" autocapitalize="off" autocorrect="off"></div>'+
+      '<div class="fg"><input type="password" id="syncpw" class="fi" placeholder="Password (6+ characters)" autocomplete="current-password"></div>'+
+      '<div class="action-list"><div class="action-item" onclick="syncAuthAction(\'in\')"><div class="action-icon">🔑</div><div><div class="action-label">Sign in</div></div></div>'+
+      '<div class="action-item" onclick="syncAuthAction(\'up\')"><div class="action-icon">✨</div><div><div class="action-label">Create login (first time only)</div></div></div>'+
+      '<div class="action-item" onclick="syncAuthAction(\'reset\')"><div class="action-icon">📧</div><div><div class="action-label">Forgot password</div></div></div></div>';
+  }
+  h+='<div class="action-list" style="margin-top:18px"><div class="action-item" onclick="location.replace(location.pathname+\'?v=\'+Date.now())"><div class="action-icon">⬇️</div><div><div class="action-label">Load latest version of the app</div><div class="action-desc">Use after an update if the app looks out of date</div></div></div></div>';
+  el.innerHTML=h;
+}
+window.addEventListener('online',function(){ if(SY.user) syncNow(); });
+document.addEventListener('visibilitychange',function(){ if(!document.hidden&&SY.user) syncNow(); });
+
 /* ═══════════ INIT ═══════════ */
+gBoot();
 seedDefaultTemplates();
 renderHome();
+tmResume();
 if (DB.active) {
   _timerStart = DB.active.startedAt;
   _timer = setInterval(()=>{
